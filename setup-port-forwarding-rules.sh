@@ -1,5 +1,12 @@
 #!/bin/bash -e
 
+is_true() {
+    case "$(echo "${1:-}" | tr '[:upper:]' '[:lower:]')" in
+        1|true|yes|on) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
 main() {
     mkdir -p /etc/nginx/ports.d
     setup_mappings /etc/nginx/ports.d
@@ -8,7 +15,13 @@ main() {
 
 install_ports_to_nginx_conf() {
     sed '/http\|stream/,$ d' -i /etc/nginx/nginx.conf
-    echo "stream { include /etc/nginx/ports.d/*.conf; }" >> /etc/nginx/nginx.conf
+    cat <<'EOF' >> /etc/nginx/nginx.conf
+stream {
+    log_format portforwarder '$remote_addr [$time_local] $protocol $status $bytes_sent $bytes_received $session_time "$ssl_preread_server_name"';
+    access_log /dev/stdout portforwarder;
+    include /etc/nginx/ports.d/*.conf;
+}
+EOF
 }
 setup_mappings() {
     DIR=$1
@@ -28,7 +41,13 @@ get_port_mappings() {
 generate_access_rules() {
     if [ -n "${ALLOWED_IPS:-}" ]; then
         echo "$ALLOWED_IPS" | tr ',' ' ' | awk '{for (i=1; i<=NF; i++) if ($i != "") print "        allow " $i ";"}'
-        echo "        deny all;"
+        if is_true "${DEBUG_BLOCKED_IPS:-}"; then
+            echo "        deny all;"
+            echo "        access_log /dev/stdout portforwarder;"
+            echo "        error_log /dev/stderr info;"
+        else
+            echo "        deny all;"
+        fi
     fi
 }
 
