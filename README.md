@@ -23,3 +23,7 @@ Set `DEBUG_BLOCKED_IPS=true` to increase nginx error logging and keep stream acc
 ```
 docker run -p 443:443 -e PORT_443=hub.docker.com -e ALLOWED_IPS="203.0.113.10,2001:db8::/32,10.0.0.0/8" --rm donuk/portforwarding
 ```
+
+## License
+
+The scripts and documentation in this repository are released under the [MIT License](LICENSE). The image also contains software from the [`nginx` base image](https://hub.docker.com/_/nginx), which remains under its own license (BSD-2-Clause).
